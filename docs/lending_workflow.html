@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lending Pool Workflow Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; padding: 30px; }
+  h1 { text-align: center; color: #1a3a5c; font-size: 22px; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #555; font-size: 13px; margin-bottom: 28px; }
+
+  .diagram { display: flex; flex-direction: column; gap: 0; max-width: 960px; margin: 0 auto; }
+
+  /* ACTORS ROW */
+  .actors { display: flex; justify-content: space-around; margin-bottom: 20px; }
+  .actor { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .actor-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 26px; border: 3px solid; }
+  .actor-label { font-size: 12px; font-weight: 700; color: #333; }
+  .actor.user .actor-icon { background: #e8f4fd; border-color: #2196f3; }
+  .actor.pool .actor-icon { background: #e8f8e8; border-color: #4caf50; }
+  .actor.liquidator .actor-icon { background: #fff3e0; border-color: #ff9800; }
+
+  /* FLOW GRID */
+  .flow { display: grid; grid-template-columns: 200px 1fr 1fr 1fr 200px; gap: 0;
+    align-items: start; background: white; border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.10); overflow: hidden; }
+
+  .col-header { text-align: center; padding: 10px 8px; font-weight: 700; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.5px; color: white; }
+  .col-user    { background: #1565c0; }
+  .col-pool    { background: #2e7d32; }
+  .col-oracle  { background: #6a1b9a; }
+  .col-liq     { background: #e65100; }
+  .col-label   { background: #37474f; }
+
+  .step-row { display: contents; }
+  .step-row > div { padding: 12px 10px; border-bottom: 1px solid #eceff1; font-size: 12px;
+    line-height: 1.45; }
+
+  .step-num { background: #eceff1; font-weight: 700; color: #37474f; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; text-align: center; }
+
+  .action { border-left: 3px solid; border-right: 3px solid; }
+  .action.deposit  { border-color: #1565c0; background: #e3f2fd; color: #1565c0; }
+  .action.borrow   { border-color: #1565c0; background: #e3f2fd; color: #1565c0; }
+  .action.repay    { border-color: #1565c0; background: #e3f2fd; color: #1565c0; }
+  .action.withdraw { border-color: #1565c0; background: #e3f2fd; color: #1565c0; }
+  .action.liqcall  { border-color: #e65100; background: #fff3e0; color: #e65100; }
+  .action.none     { background: #fafafa; color: #aaa; font-style: italic; font-size: 11px; }
+
+  .pool-action { border-left: 3px solid; border-right: 3px solid; }
+  .pool-action.active  { border-color: #2e7d32; background: #e8f5e9; color: #2e7d32; }
+  .pool-action.oracle  { border-color: #6a1b9a; background: #f3e5f5; color: #6a1b9a; }
+  .pool-action.none    { background: #fafafa; color: #aaa; font-style: italic; font-size: 11px; }
+  .pool-action.liq     { border-color: #e65100; background: #fff3e0; color: #e65100; }
+
+  .arrow { font-size: 16px; font-weight: bold; text-align: center; }
+  .arrow.right { color: #1565c0; }
+  .arrow.left  { color: #2e7d32; }
+  .arrow.warn  { color: #e65100; }
+  .arrow.both  { color: #6a1b9a; }
+  .arrow.none  { color: #ccc; }
+
+  /* CONDITIONS LEGEND */
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+    margin-top: 22px; max-width: 960px; margin-left: auto; margin-right: auto; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #555; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+
+  /* CONDITIONS BOXES */
+  .conditions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+    margin-top: 22px; max-width: 960px; margin-left: auto; margin-right: auto; }
+  .cond-box { flex: 1; min-width: 200px; max-width: 220px; background: white; border-radius: 10px;
+    padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .cond-box h3 { font-size: 12px; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cond-box p  { font-size: 11px; color: #555; line-height: 1.5; }
+  .cond-box.blue  h3 { color: #1565c0; border-bottom: 2px solid #1565c0; padding-bottom: 4px; }
+  .cond-box.green h3 { color: #2e7d32; border-bottom: 2px solid #2e7d32; padding-bottom: 4px; }
+  .cond-box.purple h3 { color: #6a1b9a; border-bottom: 2px solid #6a1b9a; padding-bottom: 4px; }
+  .cond-box.orange h3 { color: #e65100; border-bottom: 2px solid #e65100; padding-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<h1>LendingPool — Protocol Workflow Diagram</h1>
+<p class="subtitle">Assignment 2 · Task 5 · Blockchain Technologies 2</p>
+
+<!-- ACTORS -->
+<div class="actors">
+  <div class="actor user">
+    <div class="actor-icon">👤</div>
+    <div class="actor-label">USER</div>
+  </div>
+  <div class="actor pool">
+    <div class="actor-icon">🏦</div>
+    <div class="actor-label">LENDING POOL</div>
+  </div>
+  <div class="actor liquidator">
+    <div class="actor-icon">⚡</div>
+    <div class="actor-label">LIQUIDATOR</div>
+  </div>
+</div>
+
+<!-- FLOW TABLE -->
+<div class="diagram">
+  <div class="flow">
+    <!-- Headers -->
+    <div class="col-header col-label">Step</div>
+    <div class="col-header col-user">User → Pool</div>
+    <div class="col-header col-pool">Pool Logic</div>
+    <div class="col-header col-oracle">State Change</div>
+    <div class="col-header col-liq">Pool → User</div>
+
+    <!-- STEP 1: DEPOSIT -->
+    <div class="step-row">
+      <div class="step-num">① DEPOSIT</div>
+      <div class="action deposit">
+        <b>deposit(amount)</b><br>
+        User calls deposit()<br>
+        Token approval required
+      </div>
+      <div class="pool-action active">
+        ✔ amount &gt; 0<br>
+        accrueInterest(user)<br>
+        transferFrom(user, pool, amount)
+      </div>
+      <div class="pool-action oracle">
+        position.deposited += amount<br>
+        totalDeposits += amount<br>
+        lastBlock = block.number
+      </div>
+      <div class="action none">— tokens held by pool —</div>
+    </div>
+
+    <!-- STEP 2: BORROW -->
+    <div class="step-row">
+      <div class="step-num">② BORROW</div>
+      <div class="action borrow">
+        <b>borrow(amount)</b><br>
+        Request up to 75% of collateral
+      </div>
+      <div class="pool-action active">
+        ✔ amount &gt; 0<br>
+        ✔ borrowed + amount ≤ deposited × 75%<br>
+        accrueInterest(user)
+      </div>
+      <div class="pool-action oracle">
+        position.borrowed += amount<br>
+        totalBorrows += amount
+      </div>
+      <div class="action deposit">
+        <b>transfer(user, amount)</b><br>
+        Tokens sent to borrower
+      </div>
+    </div>
+
+    <!-- STEP 3: INTEREST -->
+    <div class="step-row">
+      <div class="step-num">⏱ INTEREST</div>
+      <div class="action none">— time passes (blocks) —</div>
+      <div class="pool-action oracle">
+        <i>accrueInterest() called on next tx</i>
+      </div>
+      <div class="pool-action oracle">
+        interest = borrowed × rate × blocks<br>
+        position.borrowed += interest<br>
+        totalBorrows += interest
+      </div>
+      <div class="action none">— automatic accrual —</div>
+    </div>
+
+    <!-- STEP 4: REPAY -->
+    <div class="step-row">
+      <div class="step-num">③ REPAY</div>
+      <div class="action repay">
+        <b>repay(amount)</b><br>
+        Can repay partial or full debt<br>
+        Token approval required
+      </div>
+      <div class="pool-action active">
+        ✔ amount &gt; 0<br>
+        pay = min(amount, debt)<br>
+        accrueInterest(user)<br>
+        transferFrom(user, pool, pay)
+      </div>
+      <div class="pool-action oracle">
+        position.borrowed -= pay<br>
+        totalBorrows -= pay
+      </div>
+      <div class="action none">— debt cleared —</div>
+    </div>
+
+    <!-- STEP 5: WITHDRAW -->
+    <div class="step-row">
+      <div class="step-num">④ WITHDRAW</div>
+      <div class="action withdraw">
+        <b>withdraw(amount)</b><br>
+        Reclaim collateral after repay
+      </div>
+      <div class="pool-action active">
+        ✔ amount &gt; 0<br>
+        ✔ deposited ≥ amount<br>
+        ✔ healthFactor &gt; 1e18 after withdrawal<br>
+        accrueInterest(user)
+      </div>
+      <div class="pool-action oracle">
+        position.deposited -= amount<br>
+        totalDeposits -= amount
+      </div>
+      <div class="action deposit">
+        <b>transfer(user, amount)</b><br>
+        Collateral returned
+      </div>
+    </div>
+
+    <!-- STEP 6: LIQUIDATION -->
+    <div class="step-row">
+      <div class="step-num" style="background:#fff3e0;color:#e65100;">⚡ LIQUIDATE</div>
+      <div class="action liqcall">
+        <b>liquidate(user)</b><br>
+        Anyone can call if<br>
+        healthFactor &lt; 1e18
+      </div>
+      <div class="pool-action liq">
+        ✔ healthFactor(user) &lt; 1e18<br>
+        accrueInterest(user)<br>
+        Wipe position entirely
+      </div>
+      <div class="pool-action oracle">
+        position.deposited = 0<br>
+        position.borrowed = 0<br>
+        totalDeposits -= collateral<br>
+        totalBorrows -= debt
+      </div>
+      <div class="action liqcall">
+        <b>transfer(liquidator, collateral)</b><br>
+        Liquidator receives collateral
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONDITION BOXES -->
+<div class="conditions">
+  <div class="cond-box blue">
+    <h3>📥 Deposit Conditions</h3>
+    <p>• amount &gt; 0<br>• Token allowance set<br>• Any user may deposit<br>• Interest accrues before update</p>
+  </div>
+  <div class="cond-box blue">
+    <h3>💸 Borrow Conditions</h3>
+    <p>• amount &gt; 0<br>• Total debt ≤ deposited × 75%<br>• Pool must hold sufficient tokens<br>• Interest accrues before check</p>
+  </div>
+  <div class="cond-box green">
+    <h3>🔄 Repay Conditions</h3>
+    <p>• amount &gt; 0<br>• Token allowance set<br>• Partial or full repayment allowed<br>• Overpayment capped at total debt</p>
+  </div>
+  <div class="cond-box green">
+    <h3>⬆️ Withdraw Conditions</h3>
+    <p>• amount &gt; 0<br>• deposited ≥ amount<br>• healthFactor &gt; 1e18 after withdrawal<br>• Full repay required first</p>
+  </div>
+  <div class="cond-box purple">
+    <h3>⏱ Interest Model</h3>
+    <p>• Rate: 0.01% per block<br>• Simple linear accrual<br>• Triggered on every tx<br>• Added to borrowed balance</p>
+  </div>
+  <div class="cond-box orange">
+    <h3>⚡ Liquidation</h3>
+    <p>• healthFactor = deposited / borrowed<br>• Threshold: healthFactor &lt; 1e18<br>• Anyone can liquidate<br>• Liquidator receives full collateral</p>
+  </div>
+</div>
+
+<!-- FORMULA BOX -->
+<div style="max-width:960px; margin: 22px auto 0; background: white; border-radius: 12px;
+  padding: 16px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+  <h3 style="color:#37474f; font-size:13px; margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">
+    📐 Key Formulas
+  </h3>
+  <div style="display:flex; gap:20px; flex-wrap:wrap; font-family: 'Courier New', monospace; font-size:12px; color:#333;">
+    <div style="flex:1; min-width:200px;">
+      <b style="color:#1565c0;">Max Borrow</b><br>
+      maxBorrow = deposited × 75 / 100
+    </div>
+    <div style="flex:1; min-width:200px;">
+      <b style="color:#6a1b9a;">Health Factor</b><br>
+      hf = deposited × 1e18 / borrowed
+    </div>
+    <div style="flex:1; min-width:200px;">
+      <b style="color:#e65100;">Interest Accrual</b><br>
+      interest = borrowed × rate × blocks / 10000
+    </div>
+    <div style="flex:1; min-width:200px;">
+      <b style="color:#2e7d32;">Liquidation Trigger</b><br>
+      liquidate when hf &lt; 1e18
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

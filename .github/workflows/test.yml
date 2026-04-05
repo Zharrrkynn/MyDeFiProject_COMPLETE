@@ -1,0 +1,33 @@
+name: DeFi Protocol CI/CD
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+
+      - name: Install Dependencies
+        run: forge install
+
+      - name: Run Tests
+        run: forge test -vvv
+
+      - name: Gas Snapshot
+        run: forge snapshot
+
+      - name: Run Slither Analysis
+        uses: crytic/slither-action@v0.3.0
+        continue-on-error: true # Позволяет завершить билд, если есть только варнинги
